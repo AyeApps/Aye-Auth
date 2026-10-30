@@ -28,9 +28,11 @@ class Settings(BaseSettings):
         "https://tasks.ayeapps.com",
         "https://video.ayeapps.com",
         "https://finance.ayeapps.com",
+        "https://kitchen.ayeapps.com",
         "https://ayeapps.com",
         "https://accounts.ayeapps.com",
         "http://localhost:3000",
+        "http://localhost:3006",
         "http://localhost:5173",
         "http://localhost:8080",
         "http://localhost:8081",
@@ -63,6 +65,7 @@ class Settings(BaseSettings):
         "com.ayeapps.ayevideodownloader",
         "com.ayeapps.ayefinance",
         "com.ayeapps.ayefinance.auth",
+        "com.ayeapps.ayekitchen",
         "com.ayeapps.auth",
     ]
     APPLE_BUNDLE_ID: str = "com.ayeapps.ayetasks"

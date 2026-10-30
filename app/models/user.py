@@ -37,6 +37,7 @@ class AppsAccess(BaseModel):
     tasks: bool = True
     video_downloader: bool = True
     finance: bool = True
+    kitchen: bool = False
 
 
 class SubscriptionFeatures(BaseModel):
