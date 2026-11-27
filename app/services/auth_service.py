@@ -28,6 +28,8 @@ from app.schemas.auth import (
     UserResponse,
     UserUpdateProfile,
 )
+from app.services.app_attest import AttestationError
+from app.services.attest_service import AttestService
 
 
 def verify_google_id_token(token: str) -> dict:
@@ -206,10 +208,31 @@ def _derive_display_name_from_email(email: str, default: str = "Usuario Apple") 
     return " ".join(words) if words else default
 
 
+async def verify_human_or_device(data, purpose: str, client_ip: Optional[str] = None) -> None:
+    """Valida App Attest si llegan los 3 campos de atestación, o Turnstile si no llega ninguno."""
+    fields = (data.attest_key_id, data.attest_assertion, data.attest_challenge)
+    present = [bool(f and f.strip()) for f in fields]
+    if all(present):
+        await AttestService.verify_request(
+            data.attest_key_id,
+            data.attest_assertion,
+            data.attest_challenge,
+            purpose,
+            data.email,
+        )
+        return
+    if any(f is not None for f in fields):
+        raise AttestationError(
+            code="ATTEST_INVALID",
+            message="No pudimos verificar este dispositivo.",
+        )
+    await verify_turnstile_token(data.turnstile_token, ip_address=client_ip)
+
+
 class AuthService:
     @staticmethod
     async def register(data: UserRegister, client_ip: Optional[str] = None) -> TokenResponse:
-        await verify_turnstile_token(data.turnstile_token, ip_address=client_ip)
+        await verify_human_or_device(data, "register", client_ip)
         db = get_database()
         email_clean = data.email.lower().strip()
         existing = await db.aye_users.find_one({
@@ -269,7 +292,7 @@ class AuthService:
 
     @staticmethod
     async def authenticate(data: UserLogin, client_ip: Optional[str] = None) -> TokenResponse:
-        await verify_turnstile_token(data.turnstile_token, ip_address=client_ip)
+        await verify_human_or_device(data, "login", client_ip)
         db = get_database()
         email_clean = data.email.lower().strip()
         user = await db.aye_users.find_one({

@@ -12,6 +12,9 @@ class UserRegister(BaseModel):
     timezone: Optional[str] = "America/Mexico_City"
     app_client: Optional[str] = "tasks"
     turnstile_token: Optional[str] = None
+    attest_key_id: Optional[str] = None
+    attest_assertion: Optional[str] = None
+    attest_challenge: Optional[str] = None
 
 
 class UserLogin(BaseModel):
@@ -19,6 +22,9 @@ class UserLogin(BaseModel):
     password: str
     app_client: Optional[str] = "tasks"
     turnstile_token: Optional[str] = None
+    attest_key_id: Optional[str] = None
+    attest_assertion: Optional[str] = None
+    attest_challenge: Optional[str] = None
 
 
 class GoogleAuthRequest(BaseModel):

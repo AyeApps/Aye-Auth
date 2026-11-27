@@ -69,6 +69,9 @@ class Settings(BaseSettings):
         "com.ayeapps.auth",
     ]
     APPLE_BUNDLE_ID: str = "com.ayeapps.ayetasks"
+    APP_ATTEST_APP_IDS: list[str] | str = ["QL2URMB8X4.com.ayeapps.ayekitchen"]
+    APP_ATTEST_ALLOW_DEVELOPMENT: bool = True
+    APP_ATTEST_CHALLENGE_TTL_SECONDS: int = 300
 
     # ==========================================
     # ⚙️ 3. CONFIGURACIÓN Y VALIDADORES ESTÁNDAR
@@ -87,7 +90,7 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET_KEY must be at least 32 characters long.")
         return v
 
-    @field_validator("CORS_ORIGINS", mode="before")
+    @field_validator("CORS_ORIGINS", "APP_ATTEST_APP_IDS", mode="before")
     @classmethod
     def parse_cors_origins(cls, v: str | list[str]) -> list[str]:
         if isinstance(v, str):

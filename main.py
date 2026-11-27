@@ -11,6 +11,7 @@ from app.core.limiter import limiter
 from app.core.logging import logger
 from app.core.middleware import RequestIDMiddleware, SecurityHeadersMiddleware
 from app.db.mongodb import close_db, init_db
+from app.services.app_attest import AttestationError
 
 
 @asynccontextmanager
@@ -35,6 +36,14 @@ app = FastAPI(
 # Rate Limiting
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(AttestationError)
+async def attestation_exception_handler(request: Request, exc: AttestationError):
+    return ORJSONResponse(
+        status_code=400,
+        content={"detail": exc.message, "code": exc.code, "message": exc.message},
+    )
 
 # Custom Middlewares
 app.add_middleware(RequestIDMiddleware)

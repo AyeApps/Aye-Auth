@@ -148,3 +148,41 @@ docker run -p 8000:8000 --env-file .env aye-auth:latest
 | `POST` | `/api/v1/auth/logout` | Invalida el token actual en `revoked_tokens` | Sí (Bearer) |
 | `GET` | `/api/v1/users/me` | Obtiene el perfil del usuario autenticado | Sí (Bearer) |
 | `DELETE`| `/api/v1/users/me` | Elimina la cuenta y revoca sesiones activas | Sí (Bearer) |
+
+---
+
+## App Attest (apps de iPhone)
+
+Las apps nativas de iOS usan Apple App Attest en lugar de Cloudflare Turnstile para `/api/v1/auth/register` y `/api/v1/auth/login`. Si una petición no incluye campos de atestación, se valida Turnstile como siempre.
+
+### Flujo en 4 pasos
+
+1. **Reto de registro:** La app solicita `POST /api/v1/auth/attest/challenge` con `{"purpose": "register_key"}` y recibe `{"challenge": "...", "expires_in": 300}`.
+2. **Registro de llave:** La app genera la llave en el dispositivo, llama `attestKey` con `sha256(challenge)` y envía `POST /api/v1/auth/attest/register` con `{"key_id", "attestation", "challenge"}` (ambos primeros en base64 estándar) → `201 {"key_id": "..."}`.
+3. **Reto por login o registro:** Antes de cada `/login` o `/register`, la app solicita `POST /api/v1/auth/attest/challenge` con `{"purpose": "login"}` o `{"purpose": "register"}`.
+4. **Aserción:** La app firma `sha256(client_data)` con `generateAssertion` y envía `attest_key_id`, `attest_assertion` (base64) y `attest_challenge` junto con los campos normales de login/registro.
+
+### Formato de `client_data`
+
+- Para registro de llave (`/attest/register`): `<challenge>` en UTF-8 (`clientDataHash = sha256(challenge)`).
+- Para `/login` y `/register`: `"<challenge>:<login|register>:<correo en minúsculas y sin espacios>"` en UTF-8 (`clientDataHash = sha256(client_data)`).
+
+### Variables de entorno nuevas
+
+| Variable | Tipo | Descripción | Default |
+| :--- | :--- | :--- | :--- |
+| `APP_ATTEST_APP_IDS` | JSON Array / CSV | App IDs permitidos (`TEAMID.bundle_id`) | `["QL2URMB8X4.com.ayeapps.ayekitchen"]` |
+| `APP_ATTEST_ALLOW_DEVELOPMENT` | Boolean | Permite entorno `appattestdevelop` (Xcode) | `true` |
+| `APP_ATTEST_CHALLENGE_TTL_SECONDS` | Integer | Tiempo de vida de los retos en segundos | `300` |
+
+### Códigos de error (`400 Bad Request`)
+
+Las fallas de atestación responden `400` con `{"detail", "code", "message"}`:
+- `ATTEST_INVALID`: Atestación inicial inválida o campos incompletos.
+- `ATTEST_ASSERTION_INVALID`: Aserción inválida, contador no creciente o `client_data` incorrecto.
+- `ATTEST_KEY_UNKNOWN`: El `key_id` no está registrado; el dispositivo debe volver a registrar su llave.
+- `ATTEST_CHALLENGE_INVALID`: Reto vencido, ya usado o propósito inválido.
+
+### Nota sobre Rate Limit
+
+`SlowAPI` identifica al cliente usando `get_client_ip(request)`, que prioriza el header `cf-connecting-ip` sobre la IP de conexión directa. Este header solo es confiable si el servidor acepta tráfico exclusivamente a través de Cloudflare.

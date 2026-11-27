@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Form, Header, Request, status
 from fastapi.responses import RedirectResponse
 
 from app.core.deps import CurrentUserId
-from app.core.limiter import limiter
+from app.core.limiter import get_client_ip, limiter
 from app.schemas.auth import (
     AppleAuthRequest,
     GoogleAuthRequest,
@@ -23,14 +23,14 @@ router = APIRouter()
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 @limiter.limit("10/minute")
 async def register(request: Request, data: UserRegister):
-    client_ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else None)
+    client_ip = get_client_ip(request)
     return await AuthService.register(data, client_ip=client_ip)
 
 
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("15/minute")
 async def login(request: Request, data: UserLogin):
-    client_ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else None)
+    client_ip = get_client_ip(request)
     return await AuthService.authenticate(data, client_ip=client_ip)
 
 

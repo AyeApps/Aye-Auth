@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 from jose import JWTError, jwt
@@ -35,6 +36,7 @@ def create_access_token(
         "iat": datetime.now(timezone.utc),
         "iss": f"https://api-auth.ayeapps.com",
         "type": "access",
+        "jti": secrets.token_urlsafe(16),
     }
     if claims:
         to_encode.update(claims)
@@ -59,6 +61,7 @@ def create_refresh_token(
         "iat": datetime.now(timezone.utc),
         "iss": f"https://api-auth.ayeapps.com",
         "type": "refresh",
+        "jti": secrets.token_urlsafe(16),
     }
     return jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 

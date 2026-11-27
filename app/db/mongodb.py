@@ -76,6 +76,21 @@ async def init_db():
         except Exception as e:
             logger.warning(f"Index expires_at notice: {e}")
 
+        try:
+            await db.aye_attest_challenges.create_index("expires_at", expireAfterSeconds=0)
+        except Exception as e:
+            logger.warning(f"Index aye_attest_challenges.expires_at notice: {e}")
+
+        try:
+            await db.aye_attest_challenges.create_index("challenge", unique=True)
+        except Exception as e:
+            logger.warning(f"Index aye_attest_challenges.challenge notice: {e}")
+
+        try:
+            await db.aye_attest_keys.create_index("key_id", unique=True)
+        except Exception as e:
+            logger.warning(f"Index aye_attest_keys.key_id notice: {e}")
+
         logger.info("MongoDB connection and indexes initialized successfully.")
     except Exception as e:
         logger.error(f"Failed to connect to MongoDB: {str(e)}")
