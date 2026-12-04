@@ -6,3 +6,10 @@ __pycache__
 .gitignore
 node_modules
 .DS_Store
+venv
+.venv*
+tests
+.pytest_cache
+.codebase-memory
+requirements-dev.txt
+docs
